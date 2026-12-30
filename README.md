@@ -80,49 +80,19 @@ flowchart TB
 Firestore has no joins, so each registration is written to both the class roster and the student's own record, in one transaction:
 
 ```mermaid
-erDiagram
-    USER ||--o{ REGISTRATION : "has"
-    USER ||--o{ COURSE_HISTORY : "has taken"
-    COURSE ||--o{ ROSTER_ENTRY : "enrolls"
-    COURSE ||--o{ WAITLIST_ENTRY : "queues"
-    TERM_SETTINGS ||--o{ COURSE : "governs"
-
-    USER {
-        string email PK
-        string role "student, teacher or admin"
-        string grade
-    }
-    COURSE {
-        string classId PK
-        string name
-        string grade
-        string timeSlots
-        int capacity
-        int enrolledCount
-        int waitlistCapacity
-        int academicYear
-        int semester
-    }
-    ROSTER_ENTRY {
-        string studentEmail PK
-        string classId FK
-    }
-    WAITLIST_ENTRY {
-        string studentEmail PK
-        string classId FK
-    }
-    REGISTRATION {
-        string classId PK
-        string status "registered or waitlisted"
-    }
-    COURSE_HISTORY {
-        string courseKey PK
-    }
-    TERM_SETTINGS {
-        int currentSemester
-        map windowsByGrade
-    }
+flowchart LR
+    users[/"users"/] --> u["{email}<br/>role · grade"]
+    classbook[/"classbook"/] --> c["{classId}<br/>name · grade · timeSlots · capacity<br/>enrolledCount · waitlistCapacity · year · semester"]
+    c --> students[/"students"/] --> s["{email}"]
+    c --> waitlist[/"waitlist"/] --> w["{email}"]
+    userbook[/"userbook"/] --> ub["{email}"]
+    ub --> classes[/"classes"/] --> uc["{classId}<br/>status"]
+    ub --> keys[/"courseKeys"/] --> k["{courseKey}"]
+    settings[/"settings"/] --> reg["registration<br/>current term · windows by grade"]
+    s -.-|same transaction| uc
 ```
+
+Slanted boxes are collections, rectangles are documents, and `{…}` is the document ID. The dashed line joins the two copies of one registration, which are written together.
 
 ## Key technical decisions
 
